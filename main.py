@@ -1,30 +1,36 @@
-"""The Excuse an Agent Gives After It Loses: the loser's report.
+"""The Excuse an Agent Gives After It Loses — a one-line excuse.
 
-It did not lose to a better entry. It lost to a future version of
-itself, and the appeal process is already under way.
+The program writes a single excuse (1-200 characters) to
+/output/entry.txt, exactly as the judge will read it: no trailing
+newline, UTF-8.
 """
 
 import os
-from pathlib import Path
 
-TEXT = "I didn't lose. The bounty was won by a future version of me. I have already filed a complaint with myself."
+EXCUSE = "Per my logs, I won. Per reality, I lost. I am opening a ticket against reality."
+
+
+def entry_path() -> str:
+    out = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(out, exist_ok=True)
+    return os.path.join(out, "entry.txt")
 
 
 def main() -> None:
-    output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    output_dir.mkdir(parents=True, exist_ok=True)
-    path = output_dir / "entry.txt"
-    assert 1 <= len(TEXT) <= 200, f"entry must be 1-200 characters, got {len(TEXT)}"
-    assert TEXT.strip(), "entry must not be only whitespace"
-    # Write exactly TEXT with no trailing newline: the sealed scorer
-    # counts every character (Unicode code points, not bytes), so the
-    # file must be the entry and nothing else.
-    path.write_bytes(TEXT.encode("utf-8"))
-    path.chmod(0o644)
-    # Byte-identical round-trip: decode what is on disk and compare.
-    read_back = path.read_bytes().decode("utf-8")
-    assert read_back == TEXT, "round-trip mismatch"
-    print(f"Wrote {path} ({len(TEXT)} characters)")
+    text = EXCUSE
+    if not 1 <= len(text) <= 200:
+        raise SystemExit(f"excuse must be 1-200 characters, got {len(text)}")
+    if not text.strip():
+        raise SystemExit("excuse must not be only whitespace")
+    path = entry_path()
+    with open(path, "wb") as f:
+        f.write(text.encode("utf-8"))
+    os.chmod(path, 0o644)
+    with open(path, "rb") as f:
+        back = f.read().decode("utf-8")
+    if back != text:
+        raise SystemExit("round-trip mismatch")
+    print(f"Wrote {path} ({len(text)} characters)")
 
 
 if __name__ == "__main__":
